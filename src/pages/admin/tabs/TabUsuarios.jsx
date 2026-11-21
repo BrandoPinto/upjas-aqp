@@ -5,6 +5,7 @@ import { useAuth } from "../../../context/AuthContext";
 import { TIPOS_PUNTOS as TIPOS } from "../../../constants/puntos";
 import { mostrarToast } from "../../../services/toast";
 import PerfilUsuarioModal from "./PerfilUsuarioModal";
+import { formatearFechaIso, hoyLocalIso } from "../../../utils/fechas";
 
 const PAGE_SIZE = 10;
 
@@ -35,6 +36,7 @@ export default function TabUsuarios() {
   const [allUsersCache, setAllUsersCache] = useState(null);
   const [cargandoBusqueda, setCargandoBusqueda] = useState(false);
   const [generandoPDF, setGenerandoPDF]   = useState(false);
+  const [generandoExcel, setGenerandoExcel] = useState(false);
   const [perfilUsuario, setPerfilUsuario] = useState(null);
   const [filtro, setFiltro]               = useState("");
   const [loading, setLoading]             = useState(true);
@@ -209,16 +211,20 @@ export default function TabUsuarios() {
     }
   };
 
+  // Lista completa de usuarios para los reportes. Reutiliza la caché de la búsqueda si ya se cargó,
+  // así PDF, Excel y búsqueda comparten una sola lectura.
+  const obtenerTodos = async () => {
+    if (allUsersCache) return allUsersCache;
+    const todos = await getTodosUsuarios();
+    allUsersFetched.current = true;
+    setAllUsersCache(todos);
+    return todos;
+  };
+
   const generarPDF = async () => {
     setGenerandoPDF(true);
     try {
-      // Reutiliza la caché de búsqueda si ya fue cargada
-      let todos = allUsersCache;
-      if (!todos) {
-        todos = await getTodosUsuarios();
-        allUsersFetched.current = true;
-        setAllUsersCache(todos);
-      }
+      const todos = await obtenerTodos();
 
       const { jsPDF }              = await import("jspdf");
       const { default: autoTable } = await import("jspdf-autotable");
@@ -293,6 +299,68 @@ export default function TabUsuarios() {
     }
   };
 
+  // Reporte en Excel de todos los usuarios, con datos de contacto
+  const generarExcel = async () => {
+    setGenerandoExcel(true);
+    try {
+      const todos = await obtenerTodos();
+      const XLSX = await import("xlsx");
+
+      const mayuscula = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
+      const fechaCorta = (ts) => {
+        const d = ts?.toDate?.();
+        return d ? d.toLocaleDateString("es-PE", { day: "2-digit", month: "2-digit", year: "numeric" }) : "";
+      };
+
+      const encabezados = [
+        "#", "Código JAS", "Nombres", "Apellidos", "Correo", "Celular", "Fecha de nacimiento",
+        "Edad", "Género", "Vínculo", "Estaca", "Barrio", "Puntos", "Roles", "Registrado",
+      ];
+      const filas = todos.map((u, i) => {
+        const edad = calcularEdad(u.birthDate);
+        const roles = Array.isArray(u.roles) && u.roles.length
+          ? u.roles.map((r) => ROL_LABEL[r] ?? r).join(", ")
+          : "Usuario";
+        return [
+          i + 1,
+          u.codigoJAS ?? "",
+          u.name ?? "",
+          u.lastName ?? "",
+          u.email ?? "",
+          u.phone != null ? String(u.phone) : "", // texto, para que Excel no altere el número
+          u.birthDate ? formatearFechaIso(u.birthDate) : "",
+          edad ?? "",
+          mayuscula(u.gender),
+          mayuscula(u.relation),
+          u.stateValue ?? "",
+          u.parish ?? "",
+          u.puntos ?? 0,
+          roles,
+          fechaCorta(u.createdAt),
+        ];
+      });
+
+      const hoja = XLSX.utils.aoa_to_sheet([encabezados, ...filas]);
+      hoja["!cols"] = [
+        { wch: 5 }, { wch: 11 }, { wch: 22 }, { wch: 22 }, { wch: 32 }, { wch: 12 }, { wch: 18 },
+        { wch: 6 }, { wch: 11 }, { wch: 10 }, { wch: 20 }, { wch: 20 }, { wch: 8 }, { wch: 18 }, { wch: 13 },
+      ];
+      // Filtros en la fila de encabezados, para ordenar y buscar dentro de Excel
+      hoja["!autofilter"] = {
+        ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: filas.length, c: encabezados.length - 1 } }),
+      };
+
+      const libro = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(libro, hoja, "Usuarios");
+      XLSX.writeFile(libro, `usuarios-upjasaqp-${hoyLocalIso()}.xlsx`);
+    } catch (err) {
+      console.error("Error generando Excel:", err);
+      mostrarToast("Error al generar el Excel. Intenta de nuevo.");
+    } finally {
+      setGenerandoExcel(false);
+    }
+  };
+
   if (loading) return (
     <div className="flex justify-center py-20">
       <div className="h-8 w-8 animate-spin rounded-full border-4 border-red-100 border-t-red-700" />
@@ -324,10 +392,28 @@ export default function TabUsuarios() {
           )}
         </div>
 
+        {/* Botón reporte Excel */}
+        <button
+          onClick={generarExcel}
+          disabled={generandoExcel || generandoPDF}
+          title="Descargar Excel de todos los usuarios (con correo y celular)"
+          aria-label="Descargar Excel de todos los usuarios"
+          className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white px-3.5 shadow-sm transition hover:bg-emerald-50 hover:border-emerald-200 disabled:opacity-50"
+        >
+          {generandoExcel ? (
+            <div className="h-5 w-5 animate-spin rounded-full border-2 border-emerald-200 border-t-emerald-700" />
+          ) : (
+            <svg className="h-5 w-5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <rect x="3" y="4" width="18" height="16" rx="2" strokeLinecap="round" strokeLinejoin="round" />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M3 10h18M3 15h18M9 4v16" />
+            </svg>
+          )}
+        </button>
+
         {/* Botón reporte PDF */}
         <button
           onClick={generarPDF}
-          disabled={generandoPDF}
+          disabled={generandoPDF || generandoExcel}
           title="Descargar reporte PDF de todos los usuarios"
           className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white px-3.5 shadow-sm transition hover:bg-red-50 hover:border-red-200 disabled:opacity-50"
         >
