@@ -4,6 +4,7 @@ import { getConfigPuntos } from "../../../services/puntosService";
 import { useAuth } from "../../../context/AuthContext";
 import { TIPOS_PUNTOS as TIPOS } from "../../../constants/puntos";
 import { mostrarToast } from "../../../services/toast";
+import PerfilUsuarioModal from "./PerfilUsuarioModal";
 
 const PAGE_SIZE = 10;
 
@@ -34,6 +35,7 @@ export default function TabUsuarios() {
   const [allUsersCache, setAllUsersCache] = useState(null);
   const [cargandoBusqueda, setCargandoBusqueda] = useState(false);
   const [generandoPDF, setGenerandoPDF]   = useState(false);
+  const [perfilUsuario, setPerfilUsuario] = useState(null);
   const [filtro, setFiltro]               = useState("");
   const [loading, setLoading]             = useState(true);
   const [seleccionado, setSeleccionado]     = useState(null);
@@ -352,7 +354,7 @@ export default function TabUsuarios() {
           return (
             <div
               key={u.uid || u.id}
-              onClick={() => { setSeleccionado(u); setMensaje(null); }}
+              onClick={() => setPerfilUsuario(u)}
               className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 cursor-pointer transition hover:bg-slate-50"
             >
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-100 text-sm font-bold text-red-700">
@@ -425,6 +427,18 @@ export default function TabUsuarios() {
             Siguiente →
           </button>
         </div>
+      )}
+
+      {/* Perfil completo de la persona */}
+      {perfilUsuario && (
+        <PerfilUsuarioModal
+          usuario={perfilUsuario}
+          esYo={(perfilUsuario.uid || perfilUsuario.id) === user.uid}
+          onCerrar={() => setPerfilUsuario(null)}
+          onDarPuntos={() => { setSeleccionado(perfilUsuario); setMensaje(null); setPerfilUsuario(null); }}
+          onHistorial={() => { abrirHistorial({ stopPropagation: () => {} }, perfilUsuario); setPerfilUsuario(null); }}
+          onEliminar={() => { setConfirmarEliminar(perfilUsuario); setPerfilUsuario(null); }}
+        />
       )}
 
       {/* Modal confirmar eliminación */}

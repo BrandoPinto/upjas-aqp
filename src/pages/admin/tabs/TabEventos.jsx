@@ -4,7 +4,7 @@ import {
   getCategorias, crearCategoria, eliminarCategoria,
 } from "../../../services/adminService";
 import { subirImagen } from "../../../services/cloudinaryService";
-import { mostrarToast } from "../../../services/toast";
+import { mostrarToast, mensajeDeError } from "../../../services/toast";
 import { optimizarImagen } from "../../../utils/imagenes";
 import { formatearFechaIso } from "../../../utils/fechas";
 import { getConfigPuntos } from "../../../services/puntosService";
@@ -46,6 +46,17 @@ const IcX = () => (
     <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
   </svg>
 );
+const IcEyeOff = () => (
+  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+    <path strokeLinecap="round" strokeLinejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
+  </svg>
+);
+const IcEye = () => (
+  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+    <path strokeLinecap="round" strokeLinejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+    <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+  </svg>
+);
 const IcUpload = () => (
   <svg className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
     <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
@@ -74,6 +85,7 @@ export default function TabEventos({ theme = RED_THEME, canManageCategorias = tr
   const [modalAsist, setModalAsist]     = useState(null);
   const [nuevaCat, setNuevaCat]         = useState("");
   const [confirmarEl, setConfirmarEl]   = useState(null);
+  const [vista, setVista]               = useState("activos"); // "activos" | "ocultos"
   const [configPuntos, setConfigPuntos] = useState({});
   const [dragOver, setDragOver]         = useState(false);
   const [modoUrl, setModoUrl]           = useState(false);
@@ -144,6 +156,18 @@ export default function TabEventos({ theme = RED_THEME, canManageCategorias = tr
     }
   };
 
+  // Ocultar no borra nada: el evento deja de verse en la app y en el escáner, pero sigue existiendo
+  // para que el historial y los reportes conserven su nombre. Se puede volver a mostrar.
+  const cambiarOculto = async (ev, oculto) => {
+    try {
+      await actualizarEvento(ev.id, { archivado: oculto });
+      setEventos((prev) => prev.map((e) => (e.id === ev.id ? { ...e, archivado: oculto } : e)));
+      mostrarToast(oculto ? "Evento oculto. Puedes volver a mostrarlo en la pestaña «Ocultos»." : "Evento visible de nuevo.", "ok");
+    } catch (err) {
+      mostrarToast(mensajeDeError(err, "No se pudo cambiar el estado del evento."));
+    }
+  };
+
   const eliminar = async (id) => {
     await eliminarEvento(id);
     setEventos((prev) => prev.filter((e) => e.id !== id));
@@ -163,6 +187,10 @@ export default function TabEventos({ theme = RED_THEME, canManageCategorias = tr
     await eliminarCategoria(id);
     setCategorias((prev) => prev.filter((c) => c.id !== id));
   };
+
+  const activos = eventos.filter((e) => !e.archivado);
+  const ocultos = eventos.filter((e) => e.archivado);
+  const lista   = vista === "ocultos" ? ocultos : activos;
 
   const inputCls = `w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none ${theme.inputFocus}`;
 
@@ -193,12 +221,74 @@ export default function TabEventos({ theme = RED_THEME, canManageCategorias = tr
         )}
       </div>
 
-      {eventos.length === 0 && (
-        <p className="py-10 text-center text-sm text-slate-400">No hay eventos creados</p>
+      {/* Activos / Ocultos (solo aparece si hay eventos ocultos) */}
+      {(ocultos.length > 0 || vista === "ocultos") && (
+        <div className="flex rounded-xl bg-slate-100 p-1" role="tablist">
+          {[["activos", `Activos (${activos.length})`], ["ocultos", `Ocultos (${ocultos.length})`]].map(([key, label]) => (
+            <button
+              key={key}
+              role="tab"
+              aria-selected={vista === key}
+              onClick={() => setVista(key)}
+              className={`flex-1 rounded-lg py-2 text-xs font-bold transition ${
+                vista === key ? "bg-white text-slate-800 shadow-sm" : "text-slate-500 hover:text-slate-700"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {lista.length === 0 && (
+        <p className="py-10 text-center text-sm text-slate-400">
+          {vista === "ocultos" ? "No hay eventos ocultos" : "No hay eventos creados"}
+        </p>
       )}
 
       <div className="flex flex-col gap-3">
-        {eventos.map((ev) => {
+        {lista.map((ev) => {
+          // Evento oculto: sin imagen (se muestra una genérica) y con opción de volver a mostrarlo
+          if (ev.archivado) {
+            return (
+              <div key={ev.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div className="flex items-center gap-3 p-3">
+                  <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-gradient-to-br from-slate-200 to-slate-300 text-slate-500">
+                    <span className="text-lg leading-none">📅</span>
+                    <span className="mt-0.5 text-[9px] font-bold uppercase">Pasado</span>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-bold text-slate-700">{ev.titulo}</p>
+                    <p className="text-xs text-slate-400">🗓 {formatearFechaIso(ev.fecha)}{ev.hora ? ` · ${ev.hora}` : ""}</p>
+                  </div>
+                  <div className="flex shrink-0 gap-1.5">
+                    <button
+                      onClick={() => setModalAsist(ev)}
+                      className="rounded-xl bg-violet-50 p-2 text-violet-500 transition hover:bg-violet-100"
+                      title="Ver asistentes"
+                    >
+                      <IcUsers />
+                    </button>
+                    <button
+                      onClick={() => cambiarOculto(ev, false)}
+                      className="rounded-xl bg-emerald-50 p-2 text-emerald-600 transition hover:bg-emerald-100"
+                      title="Volver a mostrar"
+                    >
+                      <IcEye />
+                    </button>
+                    <button
+                      onClick={() => setConfirmarEl(ev.id)}
+                      className="rounded-xl bg-red-50 p-2 text-red-400 transition hover:bg-red-100"
+                      title="Eliminar definitivamente"
+                    >
+                      <IcTrash />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          }
+
           const vencido = estaVencido(ev.fecha);
           return (
             <div key={ev.id} className={`overflow-hidden rounded-2xl border bg-white shadow-sm ${vencido ? "border-red-200" : "border-slate-200"}`}>
@@ -239,8 +329,12 @@ export default function TabEventos({ theme = RED_THEME, canManageCategorias = tr
                       <button onClick={() => abrirEditar(ev)} className="rounded-xl bg-slate-100 p-2 text-slate-500 hover:bg-slate-200">
                         <IcEdit />
                       </button>
-                      <button onClick={() => setConfirmarEl(ev.id)} className="rounded-xl bg-red-50 p-2 text-red-400 hover:bg-red-100">
-                        <IcTrash />
+                      <button
+                        onClick={() => cambiarOculto(ev, true)}
+                        className="rounded-xl bg-slate-100 p-2 text-slate-500 hover:bg-slate-200"
+                        title="Ocultar evento"
+                      >
+                        <IcEyeOff />
                       </button>
                     </div>
                   </div>
@@ -249,12 +343,12 @@ export default function TabEventos({ theme = RED_THEME, canManageCategorias = tr
 
               {vencido && (
                 <div className="flex items-center justify-between gap-3 border-t border-red-100 bg-red-50 px-4 py-2.5">
-                  <p className="text-xs font-semibold text-red-400">Pasaron más de 3 semanas · Se sugiere eliminar</p>
+                  <p className="text-xs font-semibold text-red-400">Pasaron más de 3 semanas · Se sugiere ocultarlo</p>
                   <button
-                    onClick={() => setConfirmarEl(ev.id)}
+                    onClick={() => cambiarOculto(ev, true)}
                     className="shrink-0 rounded-xl bg-red-500 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-red-600 active:scale-95"
                   >
-                    Eliminar
+                    Ocultar
                   </button>
                 </div>
               )}
@@ -554,8 +648,11 @@ export default function TabEventos({ theme = RED_THEME, canManageCategorias = tr
                 <IcTrash />
               </div>
             </div>
-            <p className="mb-1 font-bold text-slate-800">¿Eliminar este evento?</p>
-            <p className="mb-4 text-xs text-slate-400">Esta acción no se puede deshacer.</p>
+            <p className="mb-1 font-bold text-slate-800">¿Eliminar definitivamente?</p>
+            <p className="mb-4 text-xs leading-relaxed text-slate-400">
+              Se borra el evento. En el historial de las personas aparecerá solo como «Evento pasado».
+              No se puede deshacer. Si solo quieres que no se vea, déjalo oculto.
+            </p>
             <div className="flex gap-3">
               <button
                 onClick={() => setConfirmarEl(null)}

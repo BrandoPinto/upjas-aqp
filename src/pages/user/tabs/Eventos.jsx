@@ -532,7 +532,8 @@ export default function Eventos() {
           const snap = await getDocs(
             query(collection(db, "eventos"), orderBy("createdAt", "desc"))
           );
-          _eventosCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          // Los eventos ocultos por el admin no se muestran (ni sus imágenes se descargan)
+          _eventosCache = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(e => !e.archivado);
           _eventosEn = Date.now();
         }
         setEventos(_eventosCache);

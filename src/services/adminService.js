@@ -154,7 +154,7 @@ export const getEventosPorTipo = async (tipo) => {
   const snap = await getDocs(
     query(collection(db, "eventos"), where("tipoPuntos", "==", tipo))
   );
-  const eventos = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const eventos = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((e) => !e.archivado);
   return eventos.sort((a, b) => (b.fecha ?? "").localeCompare(a.fecha ?? ""));
 };
 
@@ -166,6 +166,7 @@ export const getEventosDeHoy = async () => {
   );
   return snap.docs
     .map((d) => ({ id: d.id, ...d.data() }))
+    .filter((e) => !e.archivado)
     .sort((a, b) => (a.hora ?? "").localeCompare(b.hora ?? ""));
 };
 

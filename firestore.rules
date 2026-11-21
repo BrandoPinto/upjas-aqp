@@ -92,7 +92,10 @@ service cloud.firestore {
 
     // ── Inscripciones ────────────────────────────────────────────────────────
     match /inscripciones/{docId} {
-      allow read, write: if isLoggedIn() && request.auth.uid == resource.data.uid;
+      // Cada persona ve y modifica las suyas; admin y maestros también pueden LEER
+      // (el admin ve la actividad en el perfil de una persona; el maestro, los alumnos de su clase)
+      allow read:        if isLoggedIn() && (request.auth.uid == resource.data.uid || myRoles().hasAny(['admin', 'maestro']));
+      allow write:       if isLoggedIn() && request.auth.uid == resource.data.uid;
       allow create:      if isLoggedIn();
     }
 
