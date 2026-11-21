@@ -73,16 +73,39 @@ service cloud.firestore {
     }
 
     // ── Asistencias a eventos ────────────────────────────────────────────────
+    // Un documento por persona y evento. La persona confirma SU asistencia (estado y fecha);
+    // la asistencia real (confirmadoEn) solo la registra el personal al escanear el QR.
     match /asistencias/{docId} {
-      allow read:  if isLoggedIn();
-      allow write: if isLoggedIn();
+      // Cada quien lee las suyas; admin, maestros y líderes leen todas (reportes y perfil)
+      allow read: if isLoggedIn() && (resource.data.uid == request.auth.uid || canAwardPoints());
+
+      // La persona solo puede crear la suya, sin marcarse como "escaneada" (confirmadoEn)
+      allow create: if isLoggedIn() && (
+        canAwardPoints() ||
+        (request.resource.data.uid == request.auth.uid
+          && !('confirmadoEn' in request.resource.data)
+          && (docId == request.resource.data.eventoId + '_' + request.auth.uid
+              || docId == request.auth.uid + '_' + request.resource.data.eventoId))
+      );
+
+      // Y solo modificar la suya, sin tocar confirmadoEn ni cambiarla a otra persona
+      allow update: if isLoggedIn() && (
+        canAwardPoints() ||
+        (resource.data.uid == request.auth.uid
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.get('confirmadoEn', null) == resource.data.get('confirmadoEn', null))
+      );
+
+      allow delete: if isLoggedIn() && (isAdmin() || resource.data.uid == request.auth.uid);
     }
 
     // ── Usuarios bloqueados ──────────────────────────────────────────────────
+    // El registro consulta un correo concreto antes de crear la cuenta (get), pero no se puede
+    // listar la colección. Solo el admin bloquea (al eliminar un usuario).
     match /usuariosBloqueados/{email} {
-      allow read:   if true;
-      allow create: if isLoggedIn();
-      allow update, delete: if isAdmin();
+      allow get:   if true;
+      allow list:  if false;
+      allow create, update, delete: if isAdmin();
     }
 
     // ── Clases ───────────────────────────────────────────────────────────────
@@ -104,8 +127,12 @@ service cloud.firestore {
     }
 
     // ── Configuración global ─────────────────────────────────────────────────
+    // Contador de códigos JAS: el registro solo puede avanzarlo de 1 en 1 (nunca reiniciarlo ni
+    // repetir un número). El admin puede ajustarlo con la regla general de /config.
     match /config/contadorJAS {
-      allow read, write: if isLoggedIn();
+      allow read:   if isLoggedIn();
+      allow create: if isLoggedIn() && request.resource.data.ultimo == 1;
+      allow update: if isLoggedIn() && request.resource.data.ultimo == resource.data.ultimo + 1;
     }
     match /config/{docId} {
       allow read:  if isLoggedIn();
@@ -118,7 +145,8 @@ service cloud.firestore {
       // (el admin ve la actividad en el perfil de una persona; el maestro, los alumnos de su clase)
       allow read:        if isLoggedIn() && (request.auth.uid == resource.data.uid || myRoles().hasAny(['admin', 'maestro']));
       allow write:       if isLoggedIn() && request.auth.uid == resource.data.uid;
-      allow create:      if isLoggedIn();
+      // Solo se puede inscribir a sí misma
+      allow create:      if isLoggedIn() && request.resource.data.uid == request.auth.uid;
     }
 
     // ── Índice de celulares únicos ───────────────────────────────────────────
@@ -127,7 +155,13 @@ service cloud.firestore {
     match /phoneIndex/{phone} {
       allow get:   if true;
       allow list:  if false;
-      allow write: if isLoggedIn();
+      // Cada persona solo reclama, actualiza o libera SU celular (el admin también puede liberarlo).
+      // `resource == null` permite "liberar" un celular que nunca llegó al índice (cuentas antiguas)
+      // sin que falle el cambio de celular ni la eliminación de la cuenta.
+      allow create: if isLoggedIn() && request.resource.data.uid == request.auth.uid;
+      allow update: if isLoggedIn() && resource.data.uid == request.auth.uid
+                                    && request.resource.data.uid == request.auth.uid;
+      allow delete: if isLoggedIn() && (resource == null || resource.data.uid == request.auth.uid || isAdmin());
     }
 
     // ── Estacas y barrios ────────────────────────────────────────────────────
