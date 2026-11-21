@@ -23,11 +23,33 @@ service cloud.firestore {
     // ── Usuarios ─────────────────────────────────────────────────────────────
     match /users/{uid} {
       allow read:   if isLoggedIn() && (request.auth.uid == uid || isAdmin() || canAwardPoints());
-      allow create: if isLoggedIn() && request.auth.uid == uid;
+
+      // Al registrarse, la cuenta nace SIN roles y con 0 puntos: nadie puede crearse ya como admin
+      // ni con puntos de regalo.
+      allow create: if isLoggedIn() && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.roles == []
+        && request.resource.data.puntos == 0;
+
       allow update: if isLoggedIn() && (
-        request.auth.uid == uid ||
+        // El admin puede cambiar cualquier campo (roles, puntos, etc.)
         isAdmin() ||
-        (canAwardPoints() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['puntos']))
+
+        // Cada persona SOLO puede editar sus datos personales y aceptar los textos legales.
+        // Nunca sus roles, puntos, código JAS, correo ni uid.
+        (request.auth.uid == uid &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'name', 'lastName', 'phone', 'birthDate', 'gender', 'relation',
+            'stateValue', 'parish', 'consentimientos'
+          ])) ||
+
+        // Maestros, líderes y admin pueden SUMAR puntos a OTRA persona: solo ese campo, solo hacia
+        // arriba y con un tope por operación (el valor más alto de la configuración es 10).
+        // Si algún día un tipo de punto vale más de 100, hay que subir este tope.
+        (canAwardPoints() && request.auth.uid != uid &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['puntos']) &&
+          request.resource.data.puntos > resource.data.get('puntos', 0) &&
+          request.resource.data.puntos - resource.data.get('puntos', 0) <= 100)
       );
       // El admin puede eliminar cualquier usuario; cada persona puede eliminar su propia cuenta (derecho de cancelación)
       allow delete: if isAdmin() || (isLoggedIn() && request.auth.uid == uid);
