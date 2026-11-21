@@ -6,6 +6,7 @@ import {
   collection, query, where, getDocs, doc, getDoc
 } from "firebase/firestore";
 import { otorgarPuntos, getConfigPuntos } from "../../../services/puntosService";
+import { calcularEdad } from "../../../utils/fechas";
 
 // Caché de módulo: persiste mientras la SPA no recarga
 const _miClaseCache = {};          // { [uid]: { clases, alumnos, config } }
@@ -65,16 +66,6 @@ const IcStar = () => (
 );
 
 // Calcula edad desde fecha string "YYYY-MM-DD"
-function calcularEdad(birthDate) {
-  if (!birthDate) return null;
-  const hoy = new Date();
-  const nac = new Date(birthDate);
-  let edad = hoy.getFullYear() - nac.getFullYear();
-  const m = hoy.getMonth() - nac.getMonth();
-  if (m < 0 || (m === 0 && hoy.getDate() < nac.getDate())) edad--;
-  return edad;
-}
-
 const MODALIDAD_COLOR = {
   Presencial: { bg: "bg-blue-100",   text: "text-blue-700"   },
   Virtual:    { bg: "bg-violet-100", text: "text-violet-700" },

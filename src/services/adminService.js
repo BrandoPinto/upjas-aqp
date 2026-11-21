@@ -4,7 +4,7 @@ import {
   orderBy, where, runTransaction, limit, startAfter,
 } from "firebase/firestore";
 import { db } from "../firebase/firebaseConfig";
-import { getConfigPuntos, obtenerDescripcion } from "./puntosService";
+import { getConfigPuntos, obtenerDescripcion, invalidarCacheConfig } from "./puntosService";
 import { hoyLocalIso } from "../utils/fechas";
 
 // ── USUARIOS ────────────────────────────────────────────────────
@@ -95,6 +95,9 @@ export const otorgarPuntosAdmin = async ({ uidReceptor, uidAdmin, tipo }) => {
 
 export const actualizarConfigPuntos = async (config) => {
   await updateDoc(doc(db, "config", "puntos"), config);
+  // La app guarda el valor de los puntos en memoria: sin esto, el escáner seguiría usando los
+  // valores anteriores hasta recargar la página.
+  invalidarCacheConfig();
 };
 
 // ── CATEGORÍAS EVENTOS ───────────────────────────────────────────

@@ -161,12 +161,6 @@ export const resetPassword = (email) => {
 // ── CERRAR SESIÓN ──────────────────────────────────────────────
 export const logoutUser = () => signOut(auth);
 
-// ── OBTENER PERFIL ─────────────────────────────────────────────
-export const getUserProfile = async (uid) => {
-  const snap = await getDoc(doc(db, "users", uid));
-  return snap.exists() ? snap.data() : null;
-};
-
 // ── ACTUALIZAR PERFIL ──────────────────────────────────────────
 export const updateUserProfile = async (uid, { name, lastName, phone, birthDate, gender, relation, stateValue, parish }) => {
   await runTransaction(db, async (tx) => {

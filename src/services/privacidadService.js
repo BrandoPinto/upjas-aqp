@@ -1,6 +1,6 @@
 import {
-  collection, doc, getDoc, getDocs, addDoc, updateDoc, deleteDoc,
-  query, where, orderBy, limit, writeBatch, serverTimestamp,
+  collection, doc, getDoc, getDocs, updateDoc, deleteDoc,
+  query, where, writeBatch, serverTimestamp,
 } from "firebase/firestore";
 import {
   EmailAuthProvider, reauthenticateWithCredential, deleteUser,
@@ -90,34 +90,3 @@ export const eliminarMiCuenta = async (password) => {
   estadoEliminacion.enCurso = false;
 };
 
-// ── SOLICITUDES ARCO (oposición u otras) ───────────────────────────────────
-export const TIPOS_SOLICITUD = [
-  { key: "oposicion",     label: "Oposición: no quiero que se traten mis datos para algo" },
-  { key: "rectificacion", label: "Rectificación: corregir un dato que no puedo editar" },
-  { key: "acceso",        label: "Acceso: quiero saber qué datos tienen sobre mí" },
-  { key: "cancelacion",   label: "Cancelación: quiero que borren mis datos" },
-  { key: "otro",          label: "Otra consulta sobre mis datos" },
-];
-
-export const crearSolicitudARCO = async ({ tipo, detalle, perfil }) => {
-  await addDoc(collection(db, "solicitudesARCO"), {
-    uid: perfil.uid,
-    nombre: `${perfil.name ?? ""} ${perfil.lastName ?? ""}`.trim(),
-    email: perfil.email ?? "",
-    tipo,
-    detalle: detalle.trim(),
-    estado: "pendiente",
-    creadaEn: serverTimestamp(),
-  });
-};
-
-// Solo admin
-export const getSolicitudesARCO = async () => {
-  const snap = await getDocs(
-    query(collection(db, "solicitudesARCO"), orderBy("creadaEn", "desc"), limit(100))
-  );
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-};
-
-export const marcarSolicitudARCO = (id, estado) =>
-  updateDoc(doc(db, "solicitudesARCO", id), { estado, atendidaEn: serverTimestamp() });

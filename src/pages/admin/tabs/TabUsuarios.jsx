@@ -5,20 +5,9 @@ import { useAuth } from "../../../context/AuthContext";
 import { TIPOS_PUNTOS as TIPOS } from "../../../constants/puntos";
 import { mostrarToast } from "../../../services/toast";
 import PerfilUsuarioModal from "./PerfilUsuarioModal";
-import { formatearFechaIso, hoyLocalIso } from "../../../utils/fechas";
+import { formatearFechaIso, hoyLocalIso, calcularEdad } from "../../../utils/fechas";
 
 const PAGE_SIZE = 10;
-
-function calcularEdad(birthDate) {
-  if (!birthDate) return null;
-  const hoy = new Date();
-  const nac = new Date(birthDate + "T00:00:00");
-  if (isNaN(nac)) return null;
-  let edad = hoy.getFullYear() - nac.getFullYear();
-  const m = hoy.getMonth() - nac.getMonth();
-  if (m < 0 || (m === 0 && hoy.getDate() < nac.getDate())) edad--;
-  return isNaN(edad) ? null : edad;
-}
 
 function formatFecha(createdAt) {
   if (!createdAt) return "—";

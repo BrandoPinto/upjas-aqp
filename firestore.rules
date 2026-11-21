@@ -61,17 +61,6 @@ service cloud.firestore {
       }
     }
 
-    // ── Solicitudes de privacidad (derechos ARCO) ────────────────────────────
-    // Cada persona crea las suyas y solo ve las suyas; el admin las ve y las atiende.
-    match /solicitudesARCO/{docId} {
-      allow create: if isLoggedIn()
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.estado == 'pendiente';
-      allow read:   if isLoggedIn() && (resource.data.uid == request.auth.uid || isAdmin());
-      allow update: if isAdmin();
-      allow delete: if false;
-    }
-
     // ── Asistencias a eventos ────────────────────────────────────────────────
     // Un documento por persona y evento. La persona confirma SU asistencia (estado y fecha);
     // la asistencia real (confirmadoEn) solo la registra el personal al escanear el QR.

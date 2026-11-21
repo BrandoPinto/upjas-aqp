@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getConfigPuntos } from "../../../services/puntosService";
 import { actualizarConfigPuntos, getTopUsuariosPuntos, getHistorialPuntos } from "../../../services/adminService";
 import { mostrarToast } from "../../../services/toast";
+import { calcularEdad } from "../../../utils/fechas";
 
 const TIPOS = [
   { key: "asistencia",       label: "Asistencia a Instituto",         emoji: "📚" },
@@ -20,17 +21,6 @@ const ROL_LABEL  = { admin: "Admin", maestro: "Maestro", lider: "Líder" };
 
 // El doc de usuario ya viene completo desde getTopUsuariosPuntos (Firestore
 // siempre trae el documento entero) — no hace falta ninguna lectura extra.
-function calcularEdad(birthDate) {
-  if (!birthDate) return null;
-  const nac = new Date(birthDate + "T00:00:00");
-  if (isNaN(nac)) return null;
-  const hoy = new Date();
-  let edad = hoy.getFullYear() - nac.getFullYear();
-  const m = hoy.getMonth() - nac.getMonth();
-  if (m < 0 || (m === 0 && hoy.getDate() < nac.getDate())) edad--;
-  return isNaN(edad) ? null : edad;
-}
-
 export default function TabPuntos() {
   const [config, setConfig]     = useState(null);
   const [loading, setLoading]   = useState(true);

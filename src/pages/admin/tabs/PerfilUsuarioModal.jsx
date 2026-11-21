@@ -4,7 +4,7 @@ import {
 } from "firebase/firestore";
 import { db } from "../../../firebase/firebaseConfig";
 import { useEstacas } from "../../../hooks/useEstacas";
-import { formatearFechaIso } from "../../../utils/fechas";
+import { formatearFechaIso, calcularEdad } from "../../../utils/fechas";
 
 const ROL_ESTILO = {
   admin:   { label: "Admin",   clase: "bg-red-100 text-red-700" },
@@ -14,17 +14,6 @@ const ROL_ESTILO = {
 
 // Eventos que se muestran por tanda en la pestaña "Eventos"
 const PAGINA = 8;
-
-function calcularEdad(birthDate) {
-  if (!birthDate) return null;
-  const nac = new Date(`${birthDate}T00:00:00`);
-  if (isNaN(nac)) return null;
-  const hoy = new Date();
-  let edad = hoy.getFullYear() - nac.getFullYear();
-  const m = hoy.getMonth() - nac.getMonth();
-  if (m < 0 || (m === 0 && hoy.getDate() < nac.getDate())) edad--;
-  return edad >= 0 ? edad : null;
-}
 
 // Timestamp de Firestore → "21/11/2026"
 function fechaDe(ts) {

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { collection, query, where, getDocs, getDoc, doc } from "firebase/firestore";
 import { db } from "../../firebase/firebaseConfig";
 import { mostrarToast } from "../../services/toast";
-import { formatearFechaIso } from "../../utils/fechas";
+import { formatearFechaIso, calcularEdad } from "../../utils/fechas";
 
 function DownloadIcon() {
   return (
@@ -10,16 +10,6 @@ function DownloadIcon() {
       <path strokeLinecap="round" strokeLinejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
     </svg>
   );
-}
-
-function calcularEdad(birthDate) {
-  if (!birthDate) return null;
-  const hoy = new Date();
-  const [y, m, d] = birthDate.split("-").map(Number);
-  const nac = new Date(y, m - 1, d);
-  let edad = hoy.getFullYear() - nac.getFullYear();
-  if (hoy < new Date(hoy.getFullYear(), nac.getMonth(), nac.getDate())) edad--;
-  return edad;
 }
 
 function formatFechaNac(birthDate) {

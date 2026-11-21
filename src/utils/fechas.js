@@ -14,3 +14,16 @@ export const hoyLocalIso = () => {
   const p = (n) => String(n).padStart(2, "0");
   return `${h.getFullYear()}-${p(h.getMonth() + 1)}-${p(h.getDate())}`;
 };
+
+// Edad en años cumplidos a partir de la fecha de nacimiento guardada ("2005-03-09").
+// Devuelve null si falta la fecha, no es válida o es futura.
+export const calcularEdad = (birthDate) => {
+  if (!birthDate) return null;
+  const nac = new Date(`${birthDate}T00:00:00`);
+  if (isNaN(nac)) return null;
+  const hoy = new Date();
+  let edad = hoy.getFullYear() - nac.getFullYear();
+  const m = hoy.getMonth() - nac.getMonth();
+  if (m < 0 || (m === 0 && hoy.getDate() < nac.getDate())) edad--;
+  return edad >= 0 ? edad : null;
+};
