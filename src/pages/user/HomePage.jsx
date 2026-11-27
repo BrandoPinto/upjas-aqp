@@ -8,6 +8,7 @@ import MiPase from "./tabs/MiPase";
 import Clases from "./tabs/Clases";
 import Eventos from "./tabs/Eventos";
 import HistorialPuntos from "./tabs/HistorialPuntos";
+import Premios from "./tabs/Premios";
 
 const tabs = [
   {
@@ -38,6 +39,15 @@ const tabs = [
     icon: (active) => (
       <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={active ? 2.2 : 1.6}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+      </svg>
+    ),
+  },
+  {
+    key: "premios",
+    label: "Premios",
+    icon: (active) => (
+      <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={active ? 2.2 : 1.6}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M21 11.25v8.25a1.5 1.5 0 01-1.5 1.5H5.25a1.5 1.5 0 01-1.5-1.5v-8.25M12 4.875A2.625 2.625 0 109.375 7.5H12m0-2.625V7.5m0-2.625A2.625 2.625 0 1114.625 7.5H12m0 0V21m-8.625-9.75h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
       </svg>
     ),
   },
@@ -94,6 +104,7 @@ export default function HomePage() {
             {activeTab === "pase"      && <MiPase onLogout={handleLogout} />}
             {activeTab === "clases"    && <Clases />}
             {activeTab === "eventos"   && <Eventos />}
+            {activeTab === "premios"   && <Premios />}
             {activeTab === "historial" && <HistorialPuntos uid={profile?.uid} puntos={profile?.puntos} />}
           </ErrorBoundary>
         </div>

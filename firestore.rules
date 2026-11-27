@@ -109,6 +109,16 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // ── Premios (vitrina) ────────────────────────────────────────────────────
+    // Todos miran el catálogo; solo el admin lo modifica y descuenta estrellas.
+    match /premios/{premioId} {
+      allow read:  if isLoggedIn();
+      allow write: if isAdmin();
+    }
+    match /resumenGastos/{mes} {
+      allow read, write: if isAdmin();
+    }
+
     // ── Categorías de eventos ────────────────────────────────────────────────
     match /categoriasEventos/{catId} {
       allow read:  if isLoggedIn();

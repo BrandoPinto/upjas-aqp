@@ -3,6 +3,7 @@ import { getConfigPuntos } from "../../../services/puntosService";
 import { actualizarConfigPuntos, getTopUsuariosPuntos, getHistorialPuntos } from "../../../services/adminService";
 import { mostrarToast } from "../../../services/toast";
 import { calcularEdad } from "../../../utils/fechas";
+import PremiosAdmin from "./PremiosAdmin";
 
 const TIPOS = [
   { key: "asistencia",       label: "Asistencia a Instituto",         emoji: "📚" },
@@ -22,6 +23,7 @@ const ROL_LABEL  = { admin: "Admin", maestro: "Maestro", lider: "Líder" };
 // El doc de usuario ya viene completo desde getTopUsuariosPuntos (Firestore
 // siempre trae el documento entero) — no hace falta ninguna lectura extra.
 export default function TabPuntos() {
+  const [seccion, setSeccion]   = useState("ranking"); // "ranking" | "premios"
   const [config, setConfig]     = useState(null);
   const [loading, setLoading]   = useState(true);
   const [guardando, setGuardando] = useState(false);
@@ -109,6 +111,25 @@ export default function TabPuntos() {
   return (
     <div className="flex flex-col gap-4 px-4 pt-6">
 
+      <div className="flex rounded-2xl bg-slate-200 p-1" role="tablist">
+        {[["ranking", "Ranking"], ["premios", "Premios"]].map(([key, label]) => (
+          <button
+            key={key}
+            role="tab"
+            aria-selected={seccion === key}
+            onClick={() => setSeccion(key)}
+            className={`flex-1 rounded-xl py-2.5 text-[13px] font-bold transition ${
+              seccion === key ? "bg-white text-slate-800 shadow-sm" : "text-slate-600"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {seccion === "premios" && <PremiosAdmin />}
+
+      {seccion === "ranking" && <>
       <div className="rounded-3xl bg-white p-5 shadow-sm">
         <p className="mb-1 text-base font-bold text-slate-800">Configuración de Puntos</p>
         <p className="mb-5 text-sm text-slate-400">Define cuántos puntos otorga cada acción.</p>
@@ -228,6 +249,7 @@ export default function TabPuntos() {
         )}
       </div>
 
+      </>}
       {/* Modal perfil (usa los datos ya cargados en el ranking, sin lecturas extra) */}
       {perfilVer && (
         <div

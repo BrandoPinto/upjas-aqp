@@ -189,7 +189,7 @@ export default function TabUsuarios() {
     const uid = historialUsuario.uid || historialUsuario.id;
     setEliminandoEntrada(entrada.id);
     try {
-      await eliminarEntradaHistorial(uid, entrada.id, entrada.valor);
+      await eliminarEntradaHistorial(uid, entrada);
       setHistorial((prev) => prev.filter((h) => h.id !== entrada.id));
       actualizarPuntos(uid, -entrada.valor);
       setHistorialUsuario((prev) => ({ ...prev, puntos: Math.max(0, (prev.puntos ?? 0) - entrada.valor) }));
@@ -512,6 +512,11 @@ export default function TabUsuarios() {
           onCerrar={() => setPerfilUsuario(null)}
           onDarPuntos={() => { setSeleccionado(perfilUsuario); setMensaje(null); setPerfilUsuario(null); }}
           onHistorial={() => { abrirHistorial({ stopPropagation: () => {} }, perfilUsuario); setPerfilUsuario(null); }}
+          onDescontado={(saldo) => {
+            const id = perfilUsuario.uid || perfilUsuario.id;
+            actualizarPuntos(id, saldo - (perfilUsuario.puntos ?? 0));
+            setPerfilUsuario((p) => ({ ...p, puntos: saldo }));
+          }}
           onEliminar={() => { setConfirmarEliminar(perfilUsuario); setPerfilUsuario(null); }}
         />
       )}

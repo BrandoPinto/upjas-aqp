@@ -5,6 +5,7 @@ import {
 import { db } from "../../../firebase/firebaseConfig";
 import { useEstacas } from "../../../hooks/useEstacas";
 import { formatearFechaIso, calcularEdad } from "../../../utils/fechas";
+import DescontarEstrellasModal from "./DescontarEstrellasModal";
 
 const ROL_ESTILO = {
   admin:   { label: "Admin",   clase: "bg-red-100 text-red-700" },
@@ -63,11 +64,12 @@ const SIN_CARGAR = { estado: "idle", lista: [] };
 // Perfil completo de una persona (vista del admin).
 // Abrirlo no cuesta lecturas extra: los datos ya vienen de la lista. Las clases y los eventos
 // solo se consultan cuando se abre su pestaña, y los eventos se traen por tandas.
-export default function PerfilUsuarioModal({ usuario, esYo, onCerrar, onDarPuntos, onHistorial, onEliminar }) {
+export default function PerfilUsuarioModal({ usuario, esYo, onCerrar, onDarPuntos, onHistorial, onEliminar, onDescontado }) {
   const uid = usuario.uid || usuario.id;
   const { estacas, barrios, fetchBarrios } = useEstacas();
 
   const [pestana, setPestana] = useState("datos");
+  const [descontando, setDescontando] = useState(false);
   const [clases, setClases]   = useState(SIN_CARGAR); // { estado: idle|cargando|ok|error, lista }
   const [eventos, setEventos] = useState({ ...SIN_CARGAR, cursor: null, hayMas: false, cargandoMas: false });
 
@@ -156,6 +158,7 @@ export default function PerfilUsuarioModal({ usuario, esYo, onCerrar, onDarPunto
   ];
 
   return (
+    <>
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:px-4"
       onClick={onCerrar}
@@ -339,8 +342,15 @@ export default function PerfilUsuarioModal({ usuario, esYo, onCerrar, onDarPunto
             Dar puntos
           </button>
           <button
+            onClick={() => setDescontando(true)}
+            disabled={!usuario.puntos}
+            className="flex-1 rounded-2xl border border-red-200 bg-white py-3 text-sm font-bold text-red-700 transition hover:bg-red-50 disabled:opacity-40"
+          >
+            Descontar
+          </button>
+          <button
             onClick={onHistorial}
-            className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-700 transition hover:bg-amber-100"
+            className="rounded-2xl border border-amber-200 bg-amber-50 px-3 py-3 text-sm font-semibold text-amber-700 transition hover:bg-amber-100"
           >
             Historial
           </button>
@@ -358,5 +368,14 @@ export default function PerfilUsuarioModal({ usuario, esYo, onCerrar, onDarPunto
         </div>
       </div>
     </div>
+    {/* Fuera del fondo del perfil: así cerrar este modal no cierra también el perfil */}
+    {descontando && (
+      <DescontarEstrellasModal
+        usuario={usuario}
+        onDescontado={onDescontado}
+        onCerrar={() => setDescontando(false)}
+      />
+    )}
+    </>
   );
 }

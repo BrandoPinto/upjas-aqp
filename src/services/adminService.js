@@ -1,8 +1,9 @@
 import {
   collection, doc, getDoc, getDocs, updateDoc, setDoc,
   addDoc, deleteDoc, serverTimestamp, query, increment,
-  orderBy, where, runTransaction, limit, startAfter,
+  orderBy, where, runTransaction, limit, startAfter, writeBatch,
 } from "firebase/firestore";
+import { restarDelResumen } from "./premiosService";
 import { db } from "../firebase/firebaseConfig";
 import { getConfigPuntos, obtenerDescripcion, invalidarCacheConfig } from "./puntosService";
 import { hoyLocalIso } from "../utils/fechas";
@@ -206,9 +207,14 @@ export const getHistorialPuntos = async (uid, cursorDoc = null) => {
   };
 };
 
-export const eliminarEntradaHistorial = async (uid, historialId, valor) => {
-  await deleteDoc(doc(db, "users", uid, "historialPuntos", historialId));
-  await updateDoc(doc(db, "users", uid), { puntos: increment(-valor) });
+// Borrar una entrada revierte sus puntos (si era un descuento, devuelve las estrellas).
+// Todo va en un lote: o se hace completo o no se hace.
+export const eliminarEntradaHistorial = async (uid, entrada) => {
+  const lote = writeBatch(db);
+  lote.delete(doc(db, "users", uid, "historialPuntos", entrada.id));
+  lote.update(doc(db, "users", uid), { puntos: increment(-entrada.valor) });
+  restarDelResumen(lote, entrada);
+  await lote.commit();
 };
 
 // ── ELIMINAR USUARIO ─────────────────────────────────────────────
